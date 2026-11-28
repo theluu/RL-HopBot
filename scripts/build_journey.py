@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -51,6 +52,11 @@ def journey(scalars: dict, max_points: int = 120) -> dict:
     return {"minutes": m(end), "greedy": greedy, "levels": levels, "unlock": unlock, "t0": t0}
 
 
+def snapshot_minute(path: Path) -> int | None:
+    m = re.fullmatch(r"hopbot-m(\d+)\.pt", path.name)
+    return int(m.group(1)) if m else None
+
+
 def pick_snapshots(snaps: list[tuple[float, str]], minutes: list[float]) -> list[tuple[float, str]]:
     """The snapshot nearest each wanted minute (no duplicates, in time order)."""
     picked = {min(snaps, key=lambda s: abs(s[0] - m)) for m in minutes} if snaps else set()
@@ -58,9 +64,12 @@ def pick_snapshots(snaps: list[tuple[float, str]], minutes: list[float]) -> list
 
 
 def main() -> int:
+    if not LOG_DIR.exists():
+        print(f"no training log in {LOG_DIR}; skipping the learning journey (train with: make train)")
+        return 0
     j = journey(read_scalars(LOG_DIR))
-    t0 = j.pop("t0")
-    snaps = sorted(((p.stat().st_mtime - t0) / 60, str(p)) for p in SNAP_DIR.glob("hopbot-*.pt"))
+    j.pop("t0")
+    snaps = sorted((m, str(p)) for p in SNAP_DIR.glob("hopbot-m*.pt") if (m := snapshot_minute(p)) is not None)
     picked = pick_snapshots(snaps, CLIP_MINUTES) + [(j["minutes"], str(DEFAULT_MODEL))]
     clips = []
     for i, (minute, path) in enumerate(picked):

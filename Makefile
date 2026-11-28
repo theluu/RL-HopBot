@@ -28,6 +28,7 @@ verify: ## score every level from 10 shifted starts; fails unless all 8 are clea
 
 static: ## record all levels and build the static site into site/
 	$(PY) scripts/build_static.py
+	$(PY) scripts/build_journey.py
 	cd web && npm run build
 	rm -rf site && cp -R web/dist site
 	@echo "Static site in site/ — try: python3 -m http.server -d site 8080"

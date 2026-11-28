@@ -1,4 +1,6 @@
-from scripts.build_journey import journey, pick_snapshots
+from pathlib import Path
+
+from scripts.build_journey import journey, pick_snapshots, snapshot_minute
 
 
 def test_journey_converts_steps_to_minutes_and_finds_unlocks():
@@ -20,6 +22,11 @@ def test_journey_downsamples_long_series():
     scalars = {"pass/1-1": [(float(i), i, i / 1000) for i in range(1000)]}
     pts = journey(scalars, max_points=50)["levels"]["1-1"]
     assert len(pts) <= 51 and pts[-1][1] == 0.999
+
+
+def test_snapshot_minute_comes_from_the_file_name():
+    assert snapshot_minute(Path("runs/snapshots/hopbot-m045.pt")) == 45
+    assert snapshot_minute(Path("runs/snapshots/other.pt")) is None
 
 
 def test_pick_snapshots_takes_the_nearest_to_each_minute():

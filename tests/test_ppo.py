@@ -37,6 +37,20 @@ def test_ppo_update_lowers_loss_on_a_fixed_batch():
 
 
 @pytest.mark.slow
+def test_resume_keeps_optimizer_history_and_writes_minute_snapshots(tmp_path):
+    base = dict(num_envs=2, rollout=32, minibatch=32, save_path=str(tmp_path / "m.pt"), log_dir=str(tmp_path / "runs"),
+                eval_every_s=999, checkpoint_every_s=4, snapshot_dir=str(tmp_path / "snaps"))
+    train(PPOConfig(time_budget_s=10, **base))
+    first = torch.load(tmp_path / "m.pt", weights_only=False)
+    assert "opt" in first and "hist" in first
+    assert list((tmp_path / "snaps").glob("hopbot-m*.pt"))
+    train(PPOConfig(time_budget_s=8, init_from=str(tmp_path / "m.pt"), **base))
+    second = torch.load(tmp_path / "m.pt", weights_only=False)
+    assert second["steps"] > first["steps"]
+    assert sum(len(h) for h in second["hist"].values()) >= sum(len(h) for h in first["hist"].values())
+
+
+@pytest.mark.slow
 def test_short_training_run_writes_loadable_checkpoint(tmp_path):
     cfg = PPOConfig(num_envs=2, rollout=32, minibatch=32, time_budget_s=15, save_path=str(tmp_path / "m.pt"),
                     log_dir=str(tmp_path / "runs"), eval_every_s=5)

@@ -40,6 +40,7 @@ class PPOConfig:
     checkpoint_every_s: float = 300
     eval_every_s: float = 600
     torch_threads: int = 6  # used for updates; rollouts use 2 so envs keep the other cores
+    snapshot_dir: str | None = "runs/snapshots"  # a copy per checkpoint, named by training minute
     seed: int = 0
 
 
@@ -129,12 +130,18 @@ class Curriculum:
         return out
 
 
-def _save(path: Path, policy: Policy, cfg: PPOConfig, steps: int, cur: Curriculum):
+def _save(path: Path, policy: Policy, opt, cfg: PPOConfig, steps: int, cur: Curriculum, minutes: float):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    torch.save({"model": policy.state_dict(), "steps": steps, "unlocked": cur.unlocked,
-                "rates": {i: cur.rate(i) for i in cur.order}}, tmp)
+    data = {"model": policy.state_dict(), "opt": opt.state_dict(), "steps": steps, "minutes": minutes,
+            "unlocked": cur.unlocked, "rates": {i: cur.rate(i) for i in cur.order},
+            "hist": {i: list(h) for i, h in cur.hist.items()}, "prog": {i: list(h) for i, h in cur.prog.items()}}
+    torch.save(data, tmp)
     tmp.replace(path)
+    if cfg.snapshot_dir:
+        snap = Path(cfg.snapshot_dir)
+        snap.mkdir(parents=True, exist_ok=True)
+        torch.save({"model": data["model"], "steps": steps, "minutes": minutes}, snap / f"hopbot-m{round(minutes):03d}.pt")
 
 
 def train(cfg: PPOConfig) -> Path:
@@ -143,14 +150,23 @@ def train(cfg: PPOConfig) -> Path:
     save_path = Path(cfg.save_path)
     policy = Policy()
     cur = Curriculum(cfg.curriculum, cfg.unlock_at)
-    steps = 0
+    steps, prev_minutes, data = 0, 0.0, None
     if cfg.init_from:
         data = torch.load(cfg.init_from, map_location="cpu", weights_only=False)
         policy.load_state_dict(data["model"] if "model" in data else data)
         steps = int(data.get("steps", 0))
+        prev_minutes = float(data.get("minutes", 0.0))
         if data.get("unlocked"):
             cur.unlocked = list(data["unlocked"])
+        for i, h in data.get("hist", {}).items():
+            cur.hist[i].extend(h)
+        for i, h in data.get("prog", {}).items():
+            cur.prog[i].extend(h)
     opt = torch.optim.Adam(policy.parameters(), lr=cfg.lr, eps=1e-5)
+    if data and "opt" in data:
+        opt.load_state_dict(data["opt"])
+    start_steps = steps
+    minutes = lambda: prev_minutes + (time.time() - start) / 60  # noqa: E731
     writer = SummaryWriter(cfg.log_dir)
     envs = gym.vector.AsyncVectorEnv([_make_env] * cfg.num_envs, autoreset_mode=gym.vector.AutoresetMode.SAME_STEP)
     envs.call("set_levels", cur.sampling_list())
@@ -208,7 +224,7 @@ def train(cfg: PPOConfig) -> Path:
             if now - last_print > 60:
                 last_print = now
                 rates = " ".join(f"{i}:{cur.rate(i):.2f}/{cur.progress(i):.2f}" for i in cur.unlocked)
-                print(f"[{steps:>10}] {steps / (now - start):6.0f} sps {(now - start) / 60:5.1f} min  {rates}", flush=True)
+                print(f"[{steps:>10}] {(steps - start_steps) / (now - start):6.0f} sps {(now - start) / 60:5.1f} min  {rates}", flush=True)
             if now - last_eval > cfg.eval_every_s:
                 last_eval = now
                 res = greedy_pass(policy, LEVEL_IDS)
@@ -216,11 +232,11 @@ def train(cfg: PPOConfig) -> Path:
                 print(f"[{steps:>10}] greedy: {sum(res.values())}/{len(res)} " + " ".join(i for i, ok in res.items() if ok), flush=True)
             if now - last_ckpt > cfg.checkpoint_every_s:
                 last_ckpt = now
-                _save(save_path, policy, cfg, steps, cur)
+                _save(save_path, policy, opt, cfg, steps, cur, minutes())
     except KeyboardInterrupt:
         print("interrupted, saving", flush=True)
     finally:
         envs.close()
-        _save(save_path, policy, cfg, steps, cur)
+        _save(save_path, policy, opt, cfg, steps, cur, minutes())
         writer.close()
     return save_path
