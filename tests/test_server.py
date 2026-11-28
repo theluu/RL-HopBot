@@ -32,7 +32,7 @@ def test_streams_steps_then_stops_on_request(client):
     with client.websocket_connect("/ws/play/1-1") as ws:
         m = ws.receive_json()
         assert m["type"] == "step" and m["t"] == 0
-        assert len(m["frames"]) >= 1 and isinstance(m["frames"][0], str)
+        assert "frames" not in m  # the browser simulates and draws the game itself
         assert len(m["probs"]) == 7 and m["action_name"]
         for key in ("action", "value", "coins", "x", "progress", "flag_get"):
             assert key in m

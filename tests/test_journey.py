@@ -34,3 +34,15 @@ def test_pick_snapshots_takes_the_nearest_to_each_minute():
     assert [s for _, s in pick_snapshots(snaps, [35, 44, 56])] == ["s35", "s45", "s55"]
     assert pick_snapshots(snaps[:1], [35, 45]) == snaps[:1]
     assert pick_snapshots([], [35]) == []
+
+
+def test_clip_from_snapshot_is_an_action_list(tmp_path):
+    import torch
+    from hopbot.model import Policy
+    from scripts.build_journey import clip_for
+
+    torch.manual_seed(0)
+    c = clip_for(Policy().eval(), "1-1", minute=12, max_steps=20)
+    assert c["minute"] == 12 and c["level"] == "1-1"
+    assert 1 <= len(c["actions"]) <= 20 and all(0 <= a < 7 for a in c["actions"])
+    assert c["reason"] in {"flag", "dead", "stalled", "time", "cut"}

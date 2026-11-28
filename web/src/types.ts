@@ -11,6 +11,7 @@ export interface Level {
 /** What the agent did on one step (shared by live messages and static recordings). */
 export interface StepData {
   t: number;
+  action: number;
   action_name: string;
   probs: number[];
   value: number;
@@ -22,8 +23,6 @@ export interface StepData {
 
 export interface LiveStep extends StepData {
   type: "step";
-  action: number;
-  frames: string[];
 }
 
 export type EndReason = "flag" | "dead" | "stalled" | "time" | "stopped";

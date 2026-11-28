@@ -4,7 +4,7 @@ export type Point = [number, number]; // [minute, value]
 
 export interface Clip {
   minute: number;
-  file: string;
+  actions: number[];
   level: string;
   reason: EndReason;
   progress: number;

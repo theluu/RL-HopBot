@@ -23,8 +23,8 @@ describe("nearest", () => {
 
 describe("clipCaption", () => {
   it("says what happened in plain words", () => {
-    expect(clipCaption({ minute: 34, reason: "dead", progress: 0.52, file: "", level: "3-1" })).toBe("Phút 34: hỏng ở 52% quãng đường");
-    expect(clipCaption({ minute: 120, reason: "flag", progress: 1, file: "", level: "3-1" })).toBe("Phút 120: qua màn");
-    expect(clipCaption({ minute: 50, reason: "stalled", progress: 0.3, file: "", level: "3-1" })).toBe("Phút 50: đứng yên ở 30% quãng đường");
+    expect(clipCaption({ minute: 34, reason: "dead", progress: 0.52, actions: [], level: "3-1" })).toBe("Phút 34: hỏng ở 52% quãng đường");
+    expect(clipCaption({ minute: 120, reason: "flag", progress: 1, actions: [], level: "3-1" })).toBe("Phút 120: qua màn");
+    expect(clipCaption({ minute: 50, reason: "stalled", progress: 0.3, actions: [], level: "3-1" })).toBe("Phút 50: đứng yên ở 30% quãng đường");
   });
 });

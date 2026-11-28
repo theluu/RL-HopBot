@@ -5,27 +5,16 @@
 from __future__ import annotations
 
 import asyncio
-import base64
-import io
 from pathlib import Path
 
-import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from PIL import Image
-
 from hopbot.levels import LEVEL_IDS, WORLD_NAMES, load_level
 from hopbot.model import DEFAULT_MODEL, load_policy
 from hopbot.player import Player
 
 CLOSE_UNKNOWN_LEVEL = 4404
 MAX_STEPS = 5000
-
-
-def encode_jpeg(frame: np.ndarray, quality: int = 85) -> str:
-    buf = io.BytesIO()
-    Image.fromarray(frame).save(buf, "JPEG", quality=quality)
-    return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
 def level_info(level_id: str) -> dict:
@@ -54,16 +43,15 @@ def create_app(model_path: Path | str = DEFAULT_MODEL, steps_per_second: float =
             await ws.close(code=CLOSE_UNKNOWN_LEVEL, reason=f"no level {level_id}")
             return
         policy = await asyncio.to_thread(load_policy, model_path)
-        player = Player(level_id, policy=policy)
+        player = Player(level_id, policy=policy, record=False)  # the browser simulates and draws the game
         await asyncio.to_thread(player.reset)
         receiver = asyncio.create_task(ws.receive_json())
         try:
             reason, flag, t = "time", False, 0
             for t in range(MAX_STEPS):
                 r = await asyncio.to_thread(player.step)
-                frames = await asyncio.to_thread(lambda: [encode_jpeg(f) for f in r.frames])
                 await ws.send_json({
-                    "type": "step", "t": t, "frames": frames, "action": r.action, "action_name": r.action_name,
+                    "type": "step", "t": t, "action": r.action, "action_name": r.action_name,
                     "probs": r.probs, "value": r.value, "coins": r.coins, "x": r.x, "progress": r.progress,
                     "flag_get": r.flag_get,
                 })

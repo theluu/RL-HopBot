@@ -31,27 +31,10 @@ export async function fetchLevels(mode: Mode): Promise<Level[]> {
   throw new Error(mode === "static" ? NO_RECORDINGS : `Server trả về dữ liệu không hợp lệ (${res.status}).`);
 }
 
-export const videoUrl = (level: Level) => `${STATIC_DIR}/${level.world}_${level.stage}.mp4`;
-
 export async function fetchRecording(level: Level): Promise<Recording> {
   const res = await fetch(`${STATIC_DIR}/${level.world}_${level.stage}.json`);
   if (!res.ok) throw new Error(`Không tải được dữ liệu màn ${level.id} (${res.status})`);
   return res.json();
-}
-
-/** The step whose frames are on screen at video frame `frame` (steps sorted by t). */
-export function stepAtFrame(steps: StepData[], frame: number): StepData | undefined {
-  let lo = 0;
-  let hi = steps.length - 1;
-  let found: StepData | undefined;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (steps[mid].t <= frame) {
-      found = steps[mid];
-      lo = mid + 1;
-    } else hi = mid - 1;
-  }
-  return found;
 }
 
 /** The agent's 7 actions, in model output order, with what they mean in plain words. */

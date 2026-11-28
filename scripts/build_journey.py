@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from hopbot.model import DEFAULT_MODEL, load_policy  # noqa: E402
-from scripts.build_static import OUT_DIR, build_level  # noqa: E402
+from hopbot.player import Player  # noqa: E402
+from scripts.build_static import OUT_DIR  # noqa: E402
 
 LOG_DIR = ROOT / "runs" / "main"
 SNAP_DIR = ROOT / "runs" / "snapshots"
@@ -63,6 +64,21 @@ def pick_snapshots(snaps: list[tuple[float, str]], minutes: list[float]) -> list
     return sorted(picked)
 
 
+def clip_for(policy, level_id: str, minute: float, max_steps: int = CLIP_STEPS) -> dict:
+    """The actions a snapshot model takes on a level (the browser replays and draws them)."""
+    p = Player(level_id, policy=policy, record=False)
+    p.reset()
+    actions, s = [], None
+    for _ in range(max_steps):
+        s = p.step()
+        actions.append(s.action)
+        if s.done:
+            break
+    p.close()
+    return {"minute": round(minute), "level": level_id, "actions": actions,
+            "reason": s.reason if s and s.done else "cut", "progress": s.progress if s else 0.0}
+
+
 def main() -> int:
     if not LOG_DIR.exists():
         print(f"no training log in {LOG_DIR}; skipping the learning journey (train with: make train)")
@@ -72,11 +88,12 @@ def main() -> int:
     snaps = sorted((m, str(p)) for p in SNAP_DIR.glob("hopbot-m*.pt") if (m := snapshot_minute(p)) is not None)
     picked = pick_snapshots(snaps, CLIP_MINUTES) + [(j["minutes"], str(DEFAULT_MODEL))]
     clips = []
-    for i, (minute, path) in enumerate(picked):
-        info = build_level(CLIP_LEVEL, OUT_DIR, policy=load_policy(path), max_steps=CLIP_STEPS, stem=f"journey_{i}")
-        clips.append({"minute": round(minute), "file": f"journey_{i}.mp4", "level": CLIP_LEVEL,
-                      "reason": info["reason"], "progress": info["progress"]})
-        print(f"minute {minute:5.1f}: {info['reason']} at {info['progress']:.0%}", flush=True)
+    for old in OUT_DIR.glob("journey_*"):
+        old.unlink()
+    for minute, path in picked:
+        c = clip_for(load_policy(path), CLIP_LEVEL, minute)
+        clips.append(c)
+        print(f"minute {minute:5.1f}: {c['reason']} at {c['progress']:.0%}", flush=True)
     j["clips"] = clips
     (OUT_DIR / "journey.json").write_text(json.dumps(j, separators=(",", ":")))
     print("wrote", OUT_DIR / "journey.json")

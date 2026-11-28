@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ACTIONS, actionLabel, detectMode, fetchLevels, liveLostMessage, openLive, stepAtFrame } from "./api";
+import { ACTIONS, actionLabel, detectMode, fetchLevels, liveLostMessage, openLive } from "./api";
 
 const stages = [{ id: "1-1", world: 1, stage: 1, name: "Đồng cỏ xanh", world_name: "Đồng cỏ" }];
 
@@ -59,19 +59,6 @@ describe("fetchLevels", () => {
     const f = stubFetch(async () => new Response(JSON.stringify(stages)));
     expect(await fetchLevels("static")).toEqual(stages);
     expect(f.mock.calls[0][0]).toBe("static-data/levels.json");
-  });
-});
-
-describe("stepAtFrame", () => {
-  const steps = [0, 5, 10, 15].map((t) => ({ t, action_name: "NOOP", probs: [], value: 0, coins: 0, x: 0, progress: 0, flag_get: false }));
-  it("finds the step being shown at a video frame", () => {
-    expect(stepAtFrame(steps, 0)?.t).toBe(0);
-    expect(stepAtFrame(steps, 7)?.t).toBe(5);
-    expect(stepAtFrame(steps, 10)?.t).toBe(10);
-    expect(stepAtFrame(steps, 999)?.t).toBe(15);
-  });
-  it("returns undefined with no steps", () => {
-    expect(stepAtFrame([], 3)).toBeUndefined();
   });
 });
 

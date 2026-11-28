@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ACTION_BUTTONS, NO_BUTTONS } from "../game/actions";
+import { ACTION_BUTTONS } from "../game/actions";
 import aiRuns from "../game/ai-runs.json";
 import { Game } from "../game/engine";
+import { Fx } from "../game/fx";
 import { KeyInput } from "../game/input";
 import { loadLevel } from "../game/levels";
-import { aiFinishFrame, bestTimes, formatTime, FPS, raceResult } from "../game/race";
-import { draw } from "../game/render";
+import { reducedMotion, startLoop } from "../game/loop";
+import { aiFinishFrame, bestTimes, formatTime, raceResult } from "../game/race";
 import type { Level as LevelInfo } from "../types";
 
 const RUNS = aiRuns as Record<string, number[]>;
-const STEP_MS = 1000 / FPS;
-const RESPAWN_FRAMES = 30;
+const RESPAWN_FRAMES = 40;
+const COUNTDOWN_FRAMES = 150; // 3-2-1-GO at 60 fps (50 frames each)
 const best = bestTimes(localStorage);
 
-type Phase = "ready" | "playing" | "done";
+type Phase = "ready" | "countdown" | "playing" | "done";
 
 const TOUCH = [
   { code: "ArrowLeft", label: "←", name: "Sang trái" },
@@ -30,33 +31,44 @@ export function PlayYourself({ level }: { level: LevelInfo }) {
   const input = useRef(new KeyInput());
   const [phase, setPhase] = useState<Phase>("ready");
   const [showGhost, setShowGhost] = useState(true);
-  const [hud, setHud] = useState({ frames: 0, deaths: 0, progress: 0, aiProgress: 0 });
+  const [hud, setHud] = useState({ frames: 0, deaths: 0, coins: 0, progress: 0, aiProgress: 0, count: 3 });
   const [result, setResult] = useState<{ frames: number; deaths: number; record: boolean } | null>(null);
-  const sim = useRef({ player: new Game(lv), ghost: new Game(lv), frames: 0, deaths: 0, deadFor: 0 });
+  const fresh = () => {
+    const game = new Game(lv);
+    const fx = new Fx(reducedMotion());
+    fx.snap(game);
+    return { game, ghost: new Game(lv), fx, frames: 0, deaths: 0, deadFor: 0, countdown: 0 };
+  };
+  const sim = useRef(fresh());
   const phaseRef = useRef<Phase>("ready");
   phaseRef.current = phase;
-  const ghostRef = useRef(showGhost);
-  ghostRef.current = showGhost;
+  const ghostOn = useRef(showGhost);
+  ghostOn.current = showGhost;
 
   function reset() {
-    sim.current = { player: new Game(lv), ghost: new Game(lv), frames: 0, deaths: 0, deadFor: 0 };
+    sim.current = fresh();
     input.current.releaseAll();
     setResult(null);
-    setHud({ frames: 0, deaths: 0, progress: 0, aiProgress: 0 });
+    setHud({ frames: 0, deaths: 0, coins: 0, progress: 0, aiProgress: 0, count: 3 });
     setPhase("ready");
+  }
+
+  function begin() {
+    if (phaseRef.current !== "ready") return;
+    sim.current.countdown = COUNTDOWN_FRAMES;
+    setPhase("countdown");
   }
 
   useEffect(reset, [lv]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Keyboard: game keys only while this view is open; R restarts.
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
       if (e.code === "KeyR") return reset();
-      if (e.code === "Escape") return setPhase((p) => (p === "playing" ? "ready" : p));
+      if (e.code === "Escape") return reset();
       if (input.current.down(e.code)) {
         e.preventDefault();
-        if (phaseRef.current === "ready") setPhase("playing");
-      }
+        begin();
+      } else if (e.code === "Enter") begin();
     };
     const onUp = (e: KeyboardEvent) => {
       if (input.current.up(e.code)) e.preventDefault();
@@ -72,73 +84,85 @@ export function PlayYourself({ level }: { level: LevelInfo }) {
     };
   }, [lv]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Fixed-step simulation at 60 fps; at most 5 catch-up frames per animation frame.
   useEffect(() => {
-    let raf = 0;
-    let last = performance.now();
-    let acc = 0;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
     let hudTick = 0;
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
+    const tick = () => {
       const s = sim.current;
-      acc = Math.min(acc + now - last, STEP_MS * 5);
-      last = now;
-      while (phaseRef.current === "playing" && acc >= STEP_MS) {
-        acc -= STEP_MS;
+      const ph = phaseRef.current;
+      if (ph === "countdown") {
+        s.countdown--;
+        if (s.countdown <= 0) setPhase("playing");
+      } else if (ph === "playing") {
         s.frames++;
         const k = s.ghost.frame;
         if (!s.ghost.done && Math.floor(k / 4) < aiActions.length) s.ghost.tick(ACTION_BUTTONS[aiActions[Math.floor(k / 4)]]);
-        if (s.player.dead) {
+        if (s.game.dead) {
           if (++s.deadFor >= RESPAWN_FRAMES) {
-            s.player = new Game(lv);
+            s.game = new Game(lv);
+            s.fx.snap(s.game);
             s.deadFor = 0;
           }
-          continue;
-        }
-        s.player.tick(input.current.buttons());
-        if (s.player.dead) s.deaths++;
-        if (s.player.won) {
-          const record = best.offer(level.id, s.frames);
-          setResult({ frames: s.frames, deaths: s.deaths, record });
-          setPhase("done");
-          break;
+        } else {
+          s.game.tick(input.current.buttons());
+          if (s.game.dead) s.deaths++;
+          if (s.game.won) {
+            const record = best.offer(level.id, s.frames);
+            setResult({ frames: s.frames, deaths: s.deaths, record });
+            setPhase("done");
+          }
         }
       }
-      if (phaseRef.current !== "playing") acc = 0;
-      const ctx = canvasRef.current?.getContext("2d");
-      if (ctx) draw(ctx, s.player, ghostRef.current ? s.ghost : null);
-      if (++hudTick % 6 === 0)
-        setHud({ frames: s.frames, deaths: s.deaths, progress: s.player.maxProgress, aiProgress: s.ghost.maxProgress });
+      s.fx.update(s.game);
+      if (++hudTick % 4 === 0)
+        setHud({ frames: s.frames, deaths: s.deaths, coins: s.game.coins, progress: s.game.maxProgress, aiProgress: s.ghost.maxProgress,
+          count: Math.ceil(s.countdown / 50) });
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return startLoop(canvas, tick, () => ({ game: sim.current.game, fx: sim.current.fx, ghost: ghostOn.current ? sim.current.ghost : null }));
   }, [lv, aiActions, level.id]);
 
   const touch = (code: string, down: boolean) => {
     if (down) {
       input.current.down(code);
-      if (phaseRef.current === "ready") setPhase("playing");
+      begin();
     } else input.current.up(code);
   };
   const record = best.get(level.id);
+  const youWin = result && result.frames < aiFrames - 5;
 
   return (
     <section className="player play" aria-label={`Tự chơi màn ${level.id}`}>
       <div className="screen-col">
         <div className="screen">
-          <canvas ref={canvasRef} width={256} height={240} aria-label="Màn hình game, điều khiển bằng bàn phím" />
+          <canvas ref={canvasRef} aria-label="Màn hình game, điều khiển bằng bàn phím" />
+          {(phase === "playing" || phase === "countdown") && (
+            <div className="hud" aria-hidden="true">
+              <span>⏱ {formatTime(hud.frames)}</span>
+              <span>● {hud.coins}</span>
+              <span>✕ {hud.deaths}</span>
+            </div>
+          )}
           {phase === "ready" && (
-            <div className="screen-overlay">
-              <span>Bấm → hoặc Space để bắt đầu</span>
+            <div className="screen-overlay title-card">
+              <span className="title-id">{level.id}</span>
+              <span>{level.name}</span>
+              <small>Bấm → hoặc Space để bắt đầu</small>
+            </div>
+          )}
+          {phase === "countdown" && (
+            <div className="countdown" key={hud.count}>
+              {hud.count > 0 ? hud.count : "Chạy!"}
             </div>
           )}
           {phase === "done" && result && (
-            <div className="screen-overlay result-card">
-              <span>{raceResult(result.frames, aiFrames)}</span>
+            <div className={`screen-overlay result-card ${youWin ? "you-win" : ""}`}>
+              <span className="banner-text">{raceResult(result.frames, aiFrames)}</span>
               <small>
                 Bạn {formatTime(result.frames)}, chết {result.deaths} lần · AI {formatTime(aiFrames)}
-                {result.record ? " · Kỷ lục mới!" : ""}
               </small>
+              {result.record && <small className="record">Kỷ lục mới!</small>}
+              <small>Bấm R để chơi lại</small>
             </div>
           )}
         </div>
@@ -160,9 +184,15 @@ export function PlayYourself({ level }: { level: LevelInfo }) {
           ))}
         </div>
         <div className="transport">
-          <button className="btn btn-primary" onClick={reset}>
-            Chơi lại (R)
-          </button>
+          {phase === "ready" ? (
+            <button className="btn btn-primary" onClick={begin}>
+              Bắt đầu
+            </button>
+          ) : (
+            <button className="btn btn-primary" onClick={reset}>
+              Chơi lại (R)
+            </button>
+          )}
           <label className="ghost-toggle">
             <input type="checkbox" checked={showGhost} onChange={(e) => setShowGhost(e.target.checked)} /> Hiện bóng ma AI
           </label>
@@ -202,7 +232,7 @@ export function PlayYourself({ level }: { level: LevelInfo }) {
           <p>
             <kbd>←</kbd> <kbd>→</kbd> đi · <kbd>Space</kbd> nhảy (giữ lâu nhảy cao) · <kbd>Shift</kbd> chạy · <kbd>R</kbd> chơi lại
           </p>
-          <p className="note">Bóng ma vàng mờ là đường AI đã chơi. Chết thì hồi sinh ở đầu màn, đồng hồ vẫn chạy.</p>
+          <p className="note">Bóng ma vàng là đường AI đã chơi; khi nó chạy khuất, mũi tên ở mép màn hình chỉ chỗ nó đang ở.</p>
         </div>
       </aside>
     </section>

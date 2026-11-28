@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { clipCaption, fetchJourney, linePath, nearest, type Journey as J } from "../journey";
 import type { Level } from "../types";
+import { ClipView } from "./ClipView";
 
 const W = 640;
 const H = 180;
@@ -97,8 +98,8 @@ export function Journey({ levels }: { levels: Level[] }) {
           <h3>Cùng màn {j.clips[0].level}, ở các thời điểm khác nhau</h3>
           <div className="clips">
             {j.clips.map((c) => (
-              <figure key={c.file}>
-                <video src={`static-data/${c.file}`} controls muted playsInline preload="metadata" width={256} height={240} />
+              <figure key={c.minute}>
+                <ClipView level={c.level} actions={c.actions} label={clipCaption(c)} />
                 <figcaption className={c.reason === "flag" ? "win" : ""}>{clipCaption(c)}</figcaption>
               </figure>
             ))}
