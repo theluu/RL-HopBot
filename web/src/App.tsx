@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { detectMode, fetchLevels } from "./api";
 import { About } from "./components/About";
 import { GamePlayer } from "./components/GamePlayer";
+import { Journey } from "./components/Journey";
 import { LevelGrid } from "./components/LevelGrid";
 import type { Level, Mode } from "./types";
 
@@ -51,6 +52,8 @@ export default function App() {
       )}
 
       {stages.length > 0 && <LevelGrid levels={stages} selected={selected} onSelect={setSelected} />}
+
+      <Journey levels={stages} />
 
       <About />
     </div>

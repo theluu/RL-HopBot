@@ -23,12 +23,13 @@ FPS = 60
 
 
 def build_level(level_id: str, out_dir: Path, model_path: Path | str = DEFAULT_MODEL, max_steps: int = 5000,
-                policy=None) -> dict:
+                policy=None, stem: str | None = None) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     w, s = level_id.split("-")
+    stem = stem or f"{w}_{s}"
     player = Player(level_id, policy=policy or load_policy(model_path))
     player.reset()  # the reset frame is not written: frame 0 is the first step's first frame
-    writer = imageio.get_writer(out_dir / f"{w}_{s}.mp4", fps=FPS, codec="libx264", pixelformat="yuv420p",
+    writer = imageio.get_writer(out_dir / f"{stem}.mp4", fps=FPS, codec="libx264", pixelformat="yuv420p",
                                 macro_block_size=16, output_params=["-movflags", "+faststart", "-crf", "20"])
     steps, frame, r = [], 0, None
     try:
@@ -45,8 +46,9 @@ def build_level(level_id: str, out_dir: Path, model_path: Path | str = DEFAULT_M
     finally:
         writer.close()
         player.close()
-    (out_dir / f"{w}_{s}.json").write_text(json.dumps({"fps": FPS, "steps": steps}, separators=(",", ":")))
-    return {"id": level_id, "flag_get": bool(r and r.flag_get), "steps": len(steps), "reason": r and r.reason}
+    (out_dir / f"{stem}.json").write_text(json.dumps({"fps": FPS, "steps": steps}, separators=(",", ":")))
+    return {"id": level_id, "flag_get": bool(r and r.flag_get), "steps": len(steps), "reason": r and r.reason,
+            "progress": steps[-1]["progress"] if steps else 0.0}
 
 
 def write_level_list(out_dir: Path) -> None:
