@@ -1,0 +1,16 @@
+name: hopbot
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - pytorch>=2.14
+  - numpy
+  - pip
+  - pip:
+      - gymnasium>=1.0
+      - imageio[ffmpeg]
+      - tensorboard
+      - fastapi
+      - uvicorn[standard]
+      - pytest
+      - httpx
