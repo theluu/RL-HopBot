@@ -9,6 +9,7 @@ dependencies:
   - pip:
       - gymnasium>=1.0
       - imageio[ffmpeg]
+      - pillow
       - tensorboard
       - fastapi
       - uvicorn[standard]
