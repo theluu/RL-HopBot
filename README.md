@@ -1,0 +1,62 @@
+# HopBot RL — robot tự học vượt màn
+
+Một game đi cảnh **nguyên bản** (HopBot: chạy, nhảy, tránh gai/hố/lửa, đạp quái, lò xo, sàn di chuyển) viết bằng Python thuần,
+và một agent **PPO** tự học chơi qua **cả 8 màn** sau **2 giờ train trên CPU** (Intel i7-9750H, không GPU).
+Có trang web demo: xem agent chơi trực tiếp, bản ghi tĩnh cho GitHub Pages, và mục *Hành trình học*.
+
+*An original pure-Python platformer and a PPO agent that clears all 8 levels after 2 hours of CPU training, with a live/static web demo.*
+
+## Kết quả (`make verify`)
+
+Mỗi màn chạy 10 lần từ điểm xuất phát lệch (dịch 0–2 ô, chờ 0–30 khung hình), chọn hành động chắc nhất:
+
+| Màn | Tên | Qua | Đứng khựng dài nhất (bước) | Đổi hướng /40 bước | Số bước |
+|---|---|---|---|---|---|
+| 1-1 | Đồng cỏ xanh | 10/10 | 1 | 0 | 204 |
+| 1-2 | Đồi gió | 10/10 | 3 | 0 | 230 |
+| 1-3 | Bậc thang mây | 10/10 | 0 | 0 | 249 |
+| 2-1 | Cửa hang | 10/10 | 0 | 0 | 248 |
+| 2-2 | Sông ngầm | 10/10 | 0 | 0 | 285 |
+| 2-3 | Hang pha lê | 10/10 | 0 | 0 | 318 |
+| 3-1 | Cổng lâu đài | 10/10 | 3 | 0 | 268 |
+| 3-2 | Tháp lửa | 10/10 | 4 | 0 | 342 |
+
+**8/8 màn.** Không màn nào phải nới cho dễ (xem `levels/CHANGELOG.md`). Model qua 8/8 lần đầu ở phút 62.
+
+## Chạy
+
+```bash
+brew install --cask miniforge     # nếu chưa có conda
+make setup                        # tạo env "hopbot" + cài web
+make dev                          # xem trực tiếp: http://localhost:5174
+make verify                       # chấm 8 màn
+make static                       # quay video + build site tĩnh vào site/
+make train MINUTES=120            # train lại từ đầu (ARGS="--resume" để train tiếp)
+make test                         # pytest + vitest
+```
+
+CLI: `python play.py 2-3`, `python play.py 3-2 --record a.mp4`, `python play.py --all`.
+Theo dõi train: `tensorboard --logdir runs`.
+
+## Cách hoạt động
+
+- **Game** (`hopbot/engine.py`): vật lý số nguyên 60 Hz, xác định hoàn toàn. Màn là file ASCII trong `levels/`.
+  `hopbot/solver.py` chứng minh mọi màn qua được bằng đúng 7 nút của agent và đo độ khó tối thiểu.
+- **Agent nhìn**: lưới 7 kênh × 24×40 ô (8 px) quanh robot + vận tốc, đứng/bay, thời gian, vị trí trong ô.
+- **Hành động**: 7 tổ hợp nút, giữ 4 khung hình mỗi bước.
+- **Thưởng**: tiến về cờ (+), xu, chạm cờ (+50), chết hoặc đứng yên 80 bước (−10), mỗi bước −0,01, đổi hướng −0,05.
+- **PPO** (`hopbot/ppo.py`): 16 game song song, CNN nhỏ, curriculum mở màn mới khi các màn đã mở qua ≥ 70%,
+  màn hay hỏng được luyện nhiều hơn. ~1.650 bước/giây, 11,6 triệu bước trong 2 giờ.
+
+## Cấu trúc
+
+```
+hopbot/      engine, levels, solver, env, render, model, ppo, player
+levels/      8 màn ASCII + CHANGELOG
+server/      FastAPI: /api/levels, WebSocket /ws/play/{id}
+scripts/     verify, build_static, build_journey, bench_*
+web/         React + TypeScript + Vite
+trained_models/hopbot.pt
+```
+
+Game, màn và hình vẽ đều tự làm (không ROM, không tài sản có bản quyền).

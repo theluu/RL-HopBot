@@ -22,8 +22,8 @@ def test_journey_downsamples_long_series():
     assert len(pts) <= 51 and pts[-1][1] == 0.999
 
 
-def test_pick_snapshots_spreads_over_time_and_keeps_the_last():
-    snaps = [(m, f"s{m}") for m in range(30, 125, 5)]
-    picked = pick_snapshots(snaps, 4)
-    assert [m for m, _ in picked] == [30, 60, 90, 120]
-    assert pick_snapshots(snaps[:2], 4) == snaps[:2]
+def test_pick_snapshots_takes_the_nearest_to_each_minute():
+    snaps = [(m + 0.4, f"s{m}") for m in range(30, 125, 5)]
+    assert [s for _, s in pick_snapshots(snaps, [35, 44, 56])] == ["s35", "s45", "s55"]
+    assert pick_snapshots(snaps[:1], [35, 45]) == snaps[:1]
+    assert pick_snapshots([], [35]) == []
