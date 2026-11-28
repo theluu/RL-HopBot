@@ -1,7 +1,10 @@
+import { Pipeline } from "./Pipeline";
+
 export function About() {
   return (
     <section className="about">
       <h2>Nó học như thế nào?</h2>
+      <Pipeline />
       <div className="about-cols">
         <div>
           <h3>Nó nhìn thấy gì</h3>

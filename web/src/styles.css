@@ -546,6 +546,68 @@ button:focus-visible {
   border-bottom: 1px solid var(--console-deep);
 }
 
+/* ---- pipeline diagram ---- */
+.pipeline {
+  margin: 0 0 32px;
+  max-width: 860px;
+}
+
+.pipeline svg {
+  width: 100%;
+  display: block;
+}
+
+.pbox {
+  fill: #f7faf7;
+  stroke: var(--plastic);
+  stroke-width: 2;
+}
+
+.pbox.accent {
+  fill: var(--sky);
+}
+
+.ptitle {
+  font-size: 15px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.psub {
+  font-size: 12px;
+  fill: var(--muted);
+}
+
+.accent + .ptitle,
+.accent ~ .psub {
+  fill: #fff;
+}
+
+.pline {
+  fill: none;
+  stroke: var(--plastic);
+  stroke-width: 2;
+}
+
+.pline.loop {
+  stroke-dasharray: 5 4;
+}
+
+.parrow {
+  fill: var(--plastic);
+}
+
+.plabel {
+  font-size: 12px;
+  fill: var(--muted);
+}
+
+.pipeline figcaption {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
 /* ---- about ---- */
 .about {
   margin-top: 56px;
