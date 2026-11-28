@@ -25,15 +25,17 @@ LUT[WALL, 0] = 1
 
 DIRECTION = {name: (1 if "RIGHT" in name else -1 if "LEFT" in name else 0) for name, _ in ACTIONS}
 
-R_PROGRESS, R_COIN, R_FLAG, R_DEATH, R_STEP, R_FLIP = 100.0, 1.0, 50.0, -25.0, -0.01, -0.05
+R_PROGRESS, R_COIN, R_FLAG, R_DEATH, R_STEP, R_FLIP = 100.0, 1.0, 50.0, -10.0, -0.01, -0.05
+STALL_LIMIT = 80  # steps without new progress before the episode ends as a failure
 
 
 class HopBotEnv(gym.Env):
     metadata = {"render_modes": ["rgb_array"]}
 
-    def __init__(self, level_ids=None, jitter=True, record=False, seed=None):
+    def __init__(self, level_ids=None, jitter=True, record=False, seed=None, stall_limit=STALL_LIMIT):
+        self.stall_limit = stall_limit
         self.level_ids = list(level_ids or LEVEL_IDS)
-        self.levels = {i: load_level(i) for i in LEVEL_IDS if i in self.level_ids or True}
+        self.levels = {i: load_level(i) for i in LEVEL_IDS}
         self.jitter, self.record = jitter, record
         self.observation_space = spaces.Dict({
             "grid": spaces.Box(0.0, 1.0, (CHANNELS, ROWS, COLS), np.float32),
@@ -98,7 +100,7 @@ class HopBotEnv(gym.Env):
     def _info(self) -> dict:
         g = self.game
         return {"level": self.level.id, "x": g.x / TILE, "progress": g.max_progress, "coins": g.coins,
-                "flag_get": g.won, "dead": g.dead, "steps": self.steps}
+                "flag_get": g.won, "dead": g.dead, "steps": self.steps, "stalled": self.stall >= self.stall_limit}
 
     # ---- gym API ---------------------------------------------------------
     def reset(self, *, seed=None, options=None):
@@ -113,6 +115,7 @@ class HopBotEnv(gym.Env):
             self.game.tick(ACTIONS[0][1])
         self.time_limit = self.level.time_limit_steps
         self.steps = 0
+        self.stall = 0
         self.last_dir = 0
         info = self._info()
         if self.record:
@@ -131,6 +134,7 @@ class HopBotEnv(gym.Env):
             if g.done:
                 break
         self.steps += 1
+        self.stall = 0 if g.max_progress > before_p else self.stall + 1
         r = R_STEP + R_PROGRESS * (g.max_progress - before_p) + R_COIN * (g.coins - before_c)
         d = DIRECTION[name]
         if d:
@@ -139,9 +143,10 @@ class HopBotEnv(gym.Env):
             self.last_dir = d
         if g.won:
             r += R_FLAG
-        if g.dead:
+        stalled = self.stall >= self.stall_limit
+        if g.dead or (stalled and not g.won):
             r += R_DEATH
-        terminated = g.done
+        terminated = g.done or stalled
         truncated = not terminated and self.steps >= self.time_limit
         info = self._info()
         if self.record:

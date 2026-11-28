@@ -40,6 +40,14 @@ def test_death_is_penalised():
     assert term and info["dead"] and r < 0
 
 
+def test_standing_still_ends_the_episode_as_a_failure():
+    env = HopBotEnv(["1-1"], jitter=False, stall_limit=20)
+    env.reset(seed=0)
+    for i in range(20):
+        _, r, term, trunc, info = env.step(0)
+    assert term and info["stalled"] and not info["flag_get"] and r <= -5
+
+
 def test_time_limit_truncates():
     env = HopBotEnv(["1-1"], jitter=False)
     env.reset(seed=0)
