@@ -3,6 +3,7 @@ import { detectMode, fetchLevels } from "./api";
 import { About } from "./components/About";
 import { GamePlayer } from "./components/GamePlayer";
 import { Journey } from "./components/Journey";
+import { PlayYourself } from "./components/PlayYourself";
 import { LevelGrid } from "./components/LevelGrid";
 import type { Level, Mode } from "./types";
 
@@ -11,6 +12,7 @@ export default function App() {
   const [stages, setStages] = useState<Level[]>([]);
   const [selected, setSelected] = useState<Level | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"watch" | "play">("watch");
 
   async function load(m: Mode): Promise<boolean> {
     try {
@@ -48,8 +50,20 @@ export default function App() {
       {error && <p className="error">{error}</p>}
 
       {selected && mode && (
+        <div className="tabs" role="tablist" aria-label="Chế độ">
+          <button role="tab" aria-selected={tab === "watch"} className="tab" onClick={() => setTab("watch")}>
+            Xem AI chơi
+          </button>
+          <button role="tab" aria-selected={tab === "play"} className="tab" onClick={() => setTab("play")}>
+            Tự chơi và đua với AI
+          </button>
+        </div>
+      )}
+
+      {selected && mode && tab === "watch" && (
         <GamePlayer key={`${mode}-${selected.id}`} stage={selected} mode={mode} onLiveLost={() => load("static")} />
       )}
+      {selected && tab === "play" && <PlayYourself key={selected.id} level={selected} />}
 
       {stages.length > 0 && <LevelGrid levels={stages} selected={selected} onSelect={setSelected} />}
 

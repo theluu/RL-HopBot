@@ -40,6 +40,16 @@ make test                         # pytest + vitest
 CLI: `python play.py 2-3`, `python play.py 3-2 --record a.mp4`, `python play.py --all`.
 Theo dõi train: `tensorboard --logdir runs`.
 
+## Tự chơi và đua với AI
+
+Trên trang web, chọn tab **"Tự chơi và đua với AI"**: `←`/`→` (hoặc A/D) đi, `Space`/`↑` nhảy (giữ lâu nhảy cao),
+`Shift` chạy, `R` chơi lại; điện thoại có nút cảm ứng. Bóng ma vàng mờ chạy lại đúng đường AI đã chơi; về đích sẽ thấy
+bạn nhanh/chậm hơn AI bao nhiêu giây, kỷ lục lưu trong trình duyệt.
+
+Game chạy hoàn toàn trong trình duyệt nhờ `web/src/game/engine.ts`, bản TypeScript của `hopbot/engine.py`.
+`scripts/export_parity.py` xuất trạng thái từng bước của engine Python (lời giải tự động + lần chơi của AI, cả 8 màn);
+test `web/src/game/engine.test.ts` bắt bản TypeScript phải khớp từng bước.
+
 ## Cách hoạt động
 
 - **Game** (`hopbot/engine.py`): vật lý số nguyên 60 Hz, xác định hoàn toàn. Màn là file ASCII trong `levels/`.
