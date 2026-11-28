@@ -9,6 +9,7 @@ export default defineConfig({
   server: {
     port: 5174,
     strictPort: true,
+    fs: { allow: [".."] }, // levels/*.txt live in the repo root
     proxy: {
       "/api": `http://localhost:${api}`,
       "/ws": { target: `ws://localhost:${api}`, ws: true },
