@@ -30,6 +30,7 @@ static: ## record all levels and build the static site into site/
 	$(PY) scripts/build_static.py
 	$(PY) scripts/build_journey.py
 	$(PY) scripts/export_parity.py
+	$(PY) scripts/export_deepdive.py
 	cd web && npm run build
 	rm -rf site && cp -R web/dist site
 	@echo "Static site in site/ — try: python3 -m http.server -d site 8080"

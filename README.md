@@ -60,6 +60,13 @@ camera êm 60 khung hình/giây. Bản ghi tĩnh chỉ là chuỗi hành động
 đạp quái, lò xo, chết, về đích, đếm ngược, và nhạc nền riêng cho mỗi thế giới. Nút bật/tắt và âm lượng ở đầu trang
 (mặc định: bật hiệu ứng, tắt nhạc nền).
 
+## Hiểu sâu
+
+Trang web có mục **"Hiểu sâu: AI học thế nào"** (`#hieu-sau`): 10 chương về quá trình làm, phần cứng/CPU, game, quan sát,
+bên trong mạng CNN (16 bộ lọc thật, bản đồ đặc trưng từng bước), PPO với công thức và ví dụ số, buổi train 2 giờ, CNN so với
+Transformer, và từ điển. Model thật chạy ngay trong trình duyệt (`web/src/game/nn.ts`, trọng số xuất bởi
+`scripts/export_deepdive.py`); test `nn.test.ts` bắt nó cho ra đúng từng nước đi như PyTorch.
+
 ## Cách hoạt động
 
 - **Game** (`hopbot/engine.py`): vật lý số nguyên 60 Hz, xác định hoàn toàn. Màn là file ASCII trong `levels/`.

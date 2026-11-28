@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DeepDive } from "./components/deep/DeepDive";
 import { detectMode, fetchLevels } from "./api";
 import { About } from "./components/About";
 import { GamePlayer } from "./components/GamePlayer";
@@ -14,6 +15,16 @@ export default function App() {
   const [selected, setSelected] = useState<Level | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"watch" | "play">("watch");
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const on = () => {
+      setHash(location.hash);
+      if (location.hash.startsWith("#hieu-sau")) window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  const deep = hash.startsWith("#hieu-sau");
 
   async function load(m: Mode): Promise<boolean> {
     try {
@@ -41,6 +52,10 @@ export default function App() {
           HopBot là một chú robot trong game đi cảnh tự làm. Không ai dạy nó cách chơi: một mạng nơ-ron tự thử hàng
           triệu lần trong 2 giờ, theo thuật toán PPO, cho tới khi qua được cả 8 màn. Chọn một màn để xem nó chơi.
         </p>
+        <nav className="topnav">
+          <a href="#" aria-current={!deep ? "page" : undefined}>Xem và chơi</a>
+          <a href="#hieu-sau" aria-current={deep ? "page" : undefined}>Hiểu sâu: AI học thế nào</a>
+        </nav>
         <SoundControls />
         {mode && (
           <p className={`mode mode-${mode}`} role="status">
@@ -49,9 +64,11 @@ export default function App() {
         )}
       </header>
 
-      {error && <p className="error">{error}</p>}
+      {deep && <DeepDive chapter={hash.split("/")[1] ?? ""} />}
 
-      {selected && mode && (
+      {!deep && error && <p className="error">{error}</p>}
+
+      {!deep && selected && mode && (
         <div className="tabs" role="tablist" aria-label="Chế độ">
           <button role="tab" aria-selected={tab === "watch"} className="tab" onClick={() => setTab("watch")}>
             Xem AI chơi
@@ -62,16 +79,16 @@ export default function App() {
         </div>
       )}
 
-      {selected && mode && tab === "watch" && (
+      {!deep && selected && mode && tab === "watch" && (
         <GamePlayer key={`${mode}-${selected.id}`} stage={selected} mode={mode} onLiveLost={() => load("static")} />
       )}
-      {selected && tab === "play" && <PlayYourself key={selected.id} level={selected} />}
+      {!deep && selected && tab === "play" && <PlayYourself key={selected.id} level={selected} />}
 
-      {stages.length > 0 && <LevelGrid levels={stages} selected={selected} onSelect={setSelected} />}
+      {!deep && stages.length > 0 && <LevelGrid levels={stages} selected={selected} onSelect={setSelected} />}
 
-      <Journey levels={stages} />
+      {!deep && <Journey levels={stages} />}
 
-      <About />
+      {!deep && <About />}
     </div>
   );
 }

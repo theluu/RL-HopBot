@@ -43,7 +43,7 @@ export function Pipeline() {
         <text x={385} y={318} className="plabel" textAnchor="middle">chọn màn để luyện (màn còn hay hỏng được chơi nhiều hơn)</text>
       </svg>
       <figcaption>
-        Vòng lặp train lặp lại khoảng 2.000 lần trong 2 giờ: chơi, ghi nhớ, rút kinh nghiệm, rồi chơi lại giỏi hơn.
+        Vòng lặp train lặp lại khoảng 2.800 lần trong 2 giờ: chơi, ghi nhớ, rút kinh nghiệm, rồi chơi lại giỏi hơn.
       </figcaption>
     </figure>
   );

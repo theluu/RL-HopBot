@@ -59,6 +59,11 @@ export const LEVEL_IDS = Object.keys(FILES)
   .map((p) => p.split("/").pop()!.replace(".txt", ""))
   .sort();
 
+export function levelText(id: string): string {
+  const key = Object.keys(FILES).find((p) => p.endsWith(`/${id}.txt`));
+  return key ? FILES[key] : "";
+}
+
 export function loadLevel(id: string): Level {
   const key = Object.keys(FILES).find((p) => p.endsWith(`/${id}.txt`));
   if (!key) throw new Error(`no level ${id}`);
