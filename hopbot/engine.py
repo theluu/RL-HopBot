@@ -63,6 +63,7 @@ class Game:
             return
         self.level = level
         self.rows = [bytearray(r.tobytes()) for r in level.grid]
+        self._own_rows = True  # clones share rows until one of them collects a coin
         self.nrows, self.ncols = level.grid.shape
         flags = [tx for ty in range(self.nrows) for tx in range(self.ncols) if self.rows[ty][tx] == FLAG]
         self.flag_x = min(flags) * TILE
@@ -230,6 +231,10 @@ class Game:
                 if t == EMPTY:
                     continue
                 if t == COIN:
+                    if not self._own_rows:
+                        self.rows = [bytearray(r) for r in self.rows]
+                        self._own_rows = True
+                        row = self.rows[ty]
                     row[tx] = EMPTY
                     self.coins += 1
                 elif t == FLAG:
@@ -263,7 +268,7 @@ class Game:
     def clone(self) -> Game:
         g = Game(self.level, _blank=True)
         g.__dict__.update(self.__dict__)
-        g.rows = [bytearray(r) for r in self.rows]
+        self._own_rows = g._own_rows = False
         g.enemies = [e.copy() for e in self.enemies]
         g.platforms = [Platform(p.x0, p.y, p.w) for p in self.platforms]
         for gp, sp in zip(g.platforms, self.platforms):
@@ -277,5 +282,5 @@ class Game:
     def state_key(self) -> tuple:
         """Coarse state for search de-duplication."""
         return (self.x // 32, self.y // 64, self.vx // 8, self.vy // 24, self.on_ground,
-                tuple(e.alive for e in self.enemies),
+                tuple(e.x // 128 if e.alive else -1 for e in self.enemies),
                 (self.frame // 16) % (PLATFORM_PERIOD // 16 + 1) if self.platforms else 0)
