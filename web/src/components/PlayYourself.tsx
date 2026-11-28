@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ACTION_BUTTONS } from "../game/actions";
+import { sound } from "../game/audio";
 import aiRuns from "../game/ai-runs.json";
 import { Game } from "../game/engine";
 import { Fx } from "../game/fx";
@@ -55,11 +56,14 @@ export function PlayYourself({ level }: { level: LevelInfo }) {
 
   function begin() {
     if (phaseRef.current !== "ready") return;
+    sound.unlock();
+    sound.startMusic(lv.world);
     sim.current.countdown = COUNTDOWN_FRAMES;
     setPhase("countdown");
   }
 
   useEffect(reset, [lv]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => sound.stopMusic(), []);
 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
@@ -92,8 +96,12 @@ export function PlayYourself({ level }: { level: LevelInfo }) {
       const s = sim.current;
       const ph = phaseRef.current;
       if (ph === "countdown") {
+        if (s.countdown % 50 === 0) sound.play(s.countdown > 0 ? "beep" : "go");
         s.countdown--;
-        if (s.countdown <= 0) setPhase("playing");
+        if (s.countdown <= 0) {
+          sound.play("go");
+          setPhase("playing");
+        }
       } else if (ph === "playing") {
         s.frames++;
         const k = s.ghost.frame;
@@ -115,6 +123,7 @@ export function PlayYourself({ level }: { level: LevelInfo }) {
         }
       }
       s.fx.update(s.game);
+      s.fx.events.forEach((e) => sound.play(e));
       if (++hudTick % 4 === 0)
         setHud({ frames: s.frames, deaths: s.deaths, coins: s.game.coins, progress: s.game.maxProgress, aiProgress: s.ghost.maxProgress,
           count: Math.ceil(s.countdown / 50) });

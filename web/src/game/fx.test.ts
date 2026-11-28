@@ -29,6 +29,30 @@ describe("Fx camera", () => {
   });
 });
 
+describe("Fx sound events", () => {
+  it("reports jump, land, coin, stomp, spring, death and win as they happen", () => {
+    const seen = new Set<string>();
+    const run = (g: Game, actions: (i: number) => number, n: number) => {
+      const fx = new Fx();
+      fx.snap(g);
+      for (let i = 0; i < n && !g.done; i++) {
+        g.tick(ACTION_BUTTONS[actions(i)]);
+        fx.update(g);
+        fx.events.forEach((e) => seen.add(e));
+      }
+      for (let i = 0; i < 3; i++) {
+        fx.update(g);
+        fx.events.forEach((e) => seen.add(e));
+      }
+    };
+    run(new Game(flat("P.o..F")), (i) => (i < 6 ? 4 : 2), 200); // jump, land, coin, win
+    run(new Game(level(["P", ".", ".", ".", ".", "e", "#".repeat(60), "#".repeat(60)])), () => 0, 60); // stomp
+    run(new Game(level(["P", ".", ".", "s", "#".repeat(60), "#".repeat(60)])), () => 0, 30); // spring
+    run(new Game(flat("P...^")), () => 2, 80); // death
+    expect([...seen].sort()).toEqual(["coin", "death", "jump", "land", "spring", "stomp", "win"]);
+  });
+});
+
 describe("Fx events", () => {
   it("puffs dust and squashes when the bot lands", () => {
     const g = new Game(level(["P", ".", ".", "#".repeat(60), "#".repeat(60)]));

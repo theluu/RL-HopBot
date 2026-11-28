@@ -35,6 +35,8 @@ export class Fx {
   runPhase = 0;
   t = 0;
   particles: Particle[] = [];
+  /** What happened during the last update (for sound): jump, land, coin, stomp, spring, death, win. */
+  events: string[] = [];
   private rand = rng(7);
   private prev = { onGround: false, coins: 0, dead: false, won: false, alive: 0, vy: 0 };
 
@@ -56,6 +58,7 @@ export class Fx {
   /** Call once per simulated frame, after the game ticked. */
   update(g: Game) {
     this.t++;
+    this.events = [];
     const want = g.vx > 6 ? 32 : g.vx < -6 ? -32 : this.look;
     this.look += (want - this.look) * 0.03;
     this.cam += Math.max(-10, Math.min(10, (this.target(g) - this.cam) * 0.12));
@@ -71,21 +74,28 @@ export class Fx {
     const alive = g.enemies.filter((e) => e.alive).length;
     const p = this.prev;
     if (!p.onGround && g.onGround && !g.dead) {
+      this.events.push("land");
       this.squash = 7;
       this.burst(cx, feetY, 6, ["#e9efe9", "#c9d2cb"], 0.8, -0.6, 0.05, 16);
     }
+    if (p.vy >= 0 && g.vy <= -100) this.events.push("spring");
+    else if (p.vy >= 0 && g.vy < 0 && (p.onGround || g.coyote === 0) && alive === p.alive) this.events.push("jump");
     if (p.vy >= 0 && g.vy < 0 && p.onGround) this.burst(cx, feetY, 4, ["#e9efe9"], 0.6, -0.3, 0.04, 12);
     if (g.onGround && Math.abs(g.vx) > 20 && this.t % 7 === 0) this.burst(cx - Math.sign(g.vx) * 5, feetY, 1, ["#dfe6e0"], 0.3, -0.4, 0.02, 14);
+    if (g.coins > p.coins) this.events.push("coin");
     if (g.coins > p.coins) this.burst(cx, cy - 6, 12, ["#ffe98c", "#f2c230", "#ffffff"], 1.6, -1.2, 0.03, 26);
     if (alive < p.alive && !g.dead) {
+      this.events.push("stomp");
       this.burst(cx, feetY + 4, 14, ["#9c52c8", "#c48be0", "#18181f"], 1.8, -1.6, 0.12, 30);
       this.kick(3);
     }
     if (g.dead && !p.dead) {
+      this.events.push("death");
       this.burst(cx, cy, 24, ["#28bebe", "#18181f", "#ecf6fa", "#fad23c"], 2.4, -2.4, 0.14, 50);
       this.kick(7);
     }
     if (g.won && !p.won) {
+      this.events.push("win");
       const fx = g.flagX / SUB + 8;
       for (let i = 0; i < (this.reduced ? 20 : 70); i++) this.burst(fx, 40 + this.rand() * 20, 1, CONFETTI, 2.6, -1.5, 0.05, 90);
     }

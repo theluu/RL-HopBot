@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchRecording, liveLostMessage, openLive } from "../api";
 import { ACTION_BUTTONS, FRAME_SKIP } from "../game/actions";
+import { sound } from "../game/audio";
 import { Game } from "../game/engine";
 import { Fx } from "../game/fx";
 import { loadLevel } from "../game/levels";
@@ -81,6 +82,7 @@ export function GamePlayer({ stage, mode, onLiveLost }: Props) {
       if (game.done) finish(game.won ? "flag" : "dead");
     }
     fx.update(game);
+    if (r.playing || game.done) fx.events.forEach((e) => sound.play(e));
   }, [mode, recording, show, finish]);
 
   useEffect(() => {
@@ -89,10 +91,15 @@ export function GamePlayer({ stage, mode, onLiveLost }: Props) {
     return startLoop(canvas, tick, () => sim.current);
   }, [tick]);
 
-  useEffect(() => () => stopRef.current?.(), []);
+  useEffect(() => () => {
+    stopRef.current?.();
+    sound.stopMusic();
+  }, []);
 
   function play() {
     const lv = loadLevel(stage.id);
+    sound.unlock();
+    sound.startMusic(lv.world);
     sim.current.game = new Game(lv);
     sim.current.fx.snap(sim.current.game);
     run.current = { playing: true, k: 0, queue: [], cur: null, used: 0, liveEnded: false };

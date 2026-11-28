@@ -4,6 +4,7 @@ import { About } from "./components/About";
 import { GamePlayer } from "./components/GamePlayer";
 import { Journey } from "./components/Journey";
 import { PlayYourself } from "./components/PlayYourself";
+import { SoundControls } from "./components/SoundControls";
 import { LevelGrid } from "./components/LevelGrid";
 import type { Level, Mode } from "./types";
 
@@ -40,6 +41,7 @@ export default function App() {
           HopBot là một chú robot trong game đi cảnh tự làm. Không ai dạy nó cách chơi: một mạng nơ-ron tự thử hàng
           triệu lần trong 2 giờ, theo thuật toán PPO, cho tới khi qua được cả 8 màn. Chọn một màn để xem nó chơi.
         </p>
+        <SoundControls />
         {mode && (
           <p className={`mode mode-${mode}`} role="status">
             {mode === "live" ? "Model đang chạy trực tiếp trên máy này" : "Đang phát bản ghi sẵn"}

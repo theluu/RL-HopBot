@@ -32,7 +32,7 @@ brew install --cask miniforge     # nếu chưa có conda
 make setup                        # tạo env "hopbot" + cài web
 make dev                          # xem trực tiếp: http://localhost:5174
 make verify                       # chấm 8 màn
-make static                       # quay video + build site tĩnh vào site/
+make static                       # ghi lại các lần AI chơi + build site tĩnh vào site/
 make train MINUTES=120            # train lại từ đầu (ARGS="--resume" để train tiếp)
 make test                         # pytest + vitest
 ```
@@ -49,6 +49,16 @@ bạn nhanh/chậm hơn AI bao nhiêu giây, kỷ lục lưu trong trình duyệ
 Game chạy hoàn toàn trong trình duyệt nhờ `web/src/game/engine.ts`, bản TypeScript của `hopbot/engine.py`.
 `scripts/export_parity.py` xuất trạng thái từng bước của engine Python (lời giải tự động + lần chơi của AI, cả 8 màn);
 test `web/src/game/engine.test.ts` bắt bản TypeScript phải khớp từng bước.
+
+## Đồ hoạ và âm thanh
+
+Mọi chế độ (xem AI trực tiếp, bản ghi, tự chơi, Hành trình học) đều chạy engine TypeScript và vẽ bằng canvas trong trình
+duyệt (`web/src/game/render.ts`): nền nhiều lớp parallax cho từng thế giới, robot có hoạt ảnh, hạt bụi/xu/pháo giấy,
+camera êm 60 khung hình/giây. Bản ghi tĩnh chỉ là chuỗi hành động của AI, không có video.
+
+Âm thanh 8-bit được tạo trực tiếp bằng Web Audio (`web/src/game/audio.ts`), không dùng file âm thanh: hiệu ứng nhảy, xu,
+đạp quái, lò xo, chết, về đích, đếm ngược, và nhạc nền riêng cho mỗi thế giới. Nút bật/tắt và âm lượng ở đầu trang
+(mặc định: bật hiệu ứng, tắt nhạc nền).
 
 ## Cách hoạt động
 

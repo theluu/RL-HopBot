@@ -179,6 +179,45 @@ button:focus-visible {
   font-weight: 600;
 }
 
+/* ---- sound ---- */
+.sound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.chip {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border: 2px solid var(--plastic);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--plastic);
+  color: #fff;
+}
+
+.volume input {
+  accent-color: var(--sky);
+  width: 110px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
 /* ---- game overlays ---- */
 .title-card {
   display: flex;
