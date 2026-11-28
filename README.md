@@ -4,6 +4,8 @@ Một game đi cảnh **nguyên bản** (HopBot: chạy, nhảy, tránh gai/hố
 và một agent **PPO** tự học chơi qua **cả 8 màn** sau **2 giờ train trên CPU** (Intel i7-9750H, không GPU).
 Có trang web demo: xem agent chơi trực tiếp, bản ghi tĩnh cho GitHub Pages, và mục *Hành trình học*.
 
+**Demo:** https://theluu.github.io/RL-HopBot/
+
 *An original pure-Python platformer and a PPO agent that clears all 8 levels after 2 hours of CPU training, with a live/static web demo.*
 
 ## Kết quả (`make verify`)
