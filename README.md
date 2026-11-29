@@ -1,12 +1,85 @@
-# HopBot RL — robot tự học vượt màn
+# 🤖 HopBot RL: robot tự học vượt màn bằng Học tăng cường
 
-Một game đi cảnh **nguyên bản** (HopBot: chạy, nhảy, tránh gai/hố/lửa, đạp quái, lò xo, sàn di chuyển) viết bằng Python thuần,
-và một agent **PPO** tự học chơi qua **cả 8 màn** sau **2 giờ train trên CPU** (Intel i7-9750H, không GPU).
-Có trang web demo: xem agent chơi trực tiếp, bản ghi tĩnh cho GitHub Pages, và mục *Hành trình học*.
+**HopBot** là một game đi cảnh tự làm: robot chạy, nhảy, tránh gai, hố và lửa, đạp quái, dùng lò xo và sàn di chuyển.
+Không ai dạy HopBot cách chơi. Một mạng nơ-ron tự thử hàng triệu lần theo thuật toán **PPO** (Proximal Policy Optimization), và **qua được cả 8 màn sau 2 giờ train trên CPU** của một chiếc laptop, không cần GPU.
 
-**Demo:** https://theluu.github.io/RL-HopBot/
+### 👉 [Xem demo trên trình duyệt](https://theluu.github.io/RL-HopBot/)
 
-*An original pure-Python platformer and a PPO agent that clears all 8 levels after 2 hours of CPU training, with a live/static web demo.*
+<p align="center"><img src="docs/screenshots/gameplay.gif" alt="AI vượt màn 3-2 Tháp lửa" width="400"></p>
+<p align="center"><i>AI tự chơi màn khó nhất 3-2 "Tháp lửa"</i></p>
+
+**Điểm nổi bật**
+- Game viết bằng Python thuần, vật lý số nguyên 60 Hz, kết quả xác định hoàn toàn. Màn chơi là file chữ ASCII.
+- Agent PPO dùng mạng CNN nhỏ, khoảng 379 nghìn trọng số. Agent học trên 16 game chạy song song, với curriculum: chỉ mở màn mới khi đã qua được các màn trước.
+- Kết quả **8/8 màn**: mỗi màn chơi 10 lần từ điểm xuất phát lệch nhau, lần nào cũng về đích (10/10).
+- Trang web làm được ba việc:
+  - xem AI chơi, kèm xác suất từng hành động và đánh giá của critic;
+  - tự chơi và đua với bóng ma của AI;
+  - mục **Hiểu sâu**: model thật chạy ngay trong trình duyệt, xem được từng lớp của mạng.
+
+---
+
+## Ảnh chụp màn hình
+
+### Trang chính
+
+![Tổng quan](docs/screenshots/overview.png)
+
+### Xem AI chơi
+
+Bên phải màn chơi là 7 hành động AI có thể chọn, kèm xác suất của từng hành động. Bên dưới là đường **critic**: mạng tự đánh giá tình huống hiện tại tốt đến đâu.
+
+| | |
+|:---:|:---:|
+| ![1-2 Đồi gió](docs/screenshots/ai-1-2.png) **1-2 Đồi gió** | ![2-2 Sông ngầm](docs/screenshots/ai-2-2.png) **2-2 Sông ngầm** |
+
+![3-2 Tháp lửa](docs/screenshots/ai-3-2.png)
+<p align="center"><b>3-2 Tháp lửa</b>: AI chắc chắn 100% sẽ "lấy đà nhảy xa"</p>
+
+### Tự chơi và đua với AI
+
+Bạn điều khiển robot xanh. Robot vàng mờ là bóng ma chạy lại đúng đường mà AI đã chơi. Hai thanh tiến độ cho biết ai đang dẫn.
+
+![Đua với AI](docs/screenshots/play-race.png)
+
+### Hành trình học
+
+Biểu đồ số màn qua được theo thời gian train, tỉ lệ chạm cờ của từng màn, và cùng màn 3-2 ở các phút 44, 54, 64, 120.
+
+![Hành trình học](docs/screenshots/journey.png)
+
+### Hiểu sâu: AI học thế nào
+
+**Vòng lặp huấn luyện**
+
+![Sơ đồ huấn luyện](docs/screenshots/deep-pipeline.png)
+
+**AI nhìn thấy gì**: 7 lớp lưới 24×40 ô (đất, gai và lửa, quái, sàn di chuyển, xu, lò xo, cờ), cộng thêm 6 con số về tốc độ, trạng thái và thời gian.
+
+![AI nhìn gì](docs/screenshots/deep-what-it-sees.png)
+
+**16 bộ lọc của lớp tích chập đầu tiên** mà model đã học. Màu xanh là trọng số khuyến khích, màu đỏ là trọng số kìm lại.
+
+![Bộ lọc CNN](docs/screenshots/deep-filters.png)
+
+**Xem mạng tính từng bước**: bản đồ đặc trưng của 2 lớp tích chập, 256 nơ-ron ẩn và xác suất đầu ra, cập nhật theo từng nước đi.
+
+![Bên trong mạng](docs/screenshots/deep-layers.png)
+
+**Buổi train 2 giờ**: 11,6 triệu bước chơi, khoảng 2.826 vòng cập nhật PPO. Model qua đủ 8/8 màn lần đầu ở phút 62.
+
+![Buổi train](docs/screenshots/deep-training.png)
+
+---
+
+## Thuộc loại nào trong Machine Learning?
+
+| Tiêu chí | Thuộc loại |
+|---|---|
+| Kiểu học | **Học tăng cường (Reinforcement Learning)**: không có dữ liệu gán nhãn; agent tự thử, nhận thưởng hoặc phạt từ game và chỉnh dần chính sách |
+| Thuật toán | **PPO**, kiểu actor-critic: actor chọn hành động, critic ước lượng giá trị tình huống |
+| Mạng nơ-ron | **CNN** nhỏ (2 lớp tích chập, 1 lớp ẩn 256 nơ-ron), viết bằng PyTorch |
+| Kỹ thuật thêm | Môi trường chạy song song (16 game), curriculum learning, thiết kế hàm thưởng (reward shaping) |
 
 ## Kết quả (`make verify`)
 
